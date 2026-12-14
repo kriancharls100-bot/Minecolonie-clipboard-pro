@@ -116,7 +116,33 @@ jobs:
           p = Path("src/main/java/com/citizensupplyassistant/request/RequestClassifier.java")
           s = p.read_text()
           s = s.replace("                || s.has(DataComponents.EQUIPPABLE) ;", ";")
+          start = s.index("    public static boolean isEquipment(ItemStack s) {")
+          end = s.index("    public static RequestCategory classify", start)
+          replacement = chr(10).join([
+              "    public static boolean isDisallowedCombatItem(ItemStack s) {",
+              "        if (s.isEmpty()) return false;",
+              "        Item i = s.getItem();",
+              "        return i instanceof SwordItem || i instanceof ProjectileWeaponItem || i instanceof TridentItem || i instanceof ShieldItem;",
+              "    }",
+              "",
+              "    public static boolean isEquipment(ItemStack s) {",
+              "        if (s.isEmpty()) return false;",
+              "        Item i = s.getItem();",
+              "        return i instanceof PickaxeItem || i instanceof AxeItem || i instanceof ShovelItem || i instanceof HoeItem || s.has(DataComponents.TOOL);",
+              "    }",
+              "",
+              ""
+          ])
+          s = s[:start] + replacement + s[end:]
           p.write_text(s)
+
+          p = Path("src/main/java/com/citizensupplyassistant/request/RequestValidator.java")
+          s = p.read_text()
+          old = "        if (!(r.getRequest() instanceof IDeliverable)) return Eligibility.NOT_DELIVERABLE;"
+          new = "        if (!(r.getRequest() instanceof IDeliverable deliverable)) return Eligibility.NOT_DELIVERABLE;" + chr(10) + "        if (RequestClassifier.isDisallowedCombatItem(deliverable.getResult())) return Eligibility.NOT_DELIVERABLE;"
+          if old not in s:
+              raise SystemExit("Could not locate deliverable validation guard")
+          p.write_text(s.replace(old, new))
           PY
 
       - name: Compile and package mod
