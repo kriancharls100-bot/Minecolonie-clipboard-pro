@@ -2,9 +2,9 @@
 
 Standalone NeoForge 1.21.1 add-on project for MineColonies.
 
-## Source archive
+## Source archive needed
 
-The source project is stored in `CitizenSupplyAssistant-source.zip`. The GitHub Actions build workflow extracts it and runs the Gradle build from the `csa/` project directory.
+Add the uploaded `CitizenSupplyAssistant-source.zip` file to the repository root. The current repository does not contain that archive yet, so the build workflow will not start until the ZIP is committed.
 
 ## Build requirements
 
@@ -13,8 +13,10 @@ The source project is stored in `CitizenSupplyAssistant-source.zip`. The GitHub 
 - Java 21
 - MineColonies and its required companion mods
 
+## Build
+
+After `CitizenSupplyAssistant-source.zip` is committed, GitHub Actions automatically extracts the `csa/` project and runs `gradle build`. You can also start the workflow manually from the Actions tab.
+
 ## Build output
 
-The workflow uploads the resulting mod JAR as a GitHub Actions artifact named `citizensupplyassistant-jar`.
-
-**Build status:** pending the first CI run. The source archive's own README notes that its MineColonies and BlockUI API calls still require compilation and in-game verification.
+A successful run uploads `citizensupplyassistant-jar` as a downloadable workflow artifact. The first compile may expose MineColonies or BlockUI API mismatches; the source archive marks several integration calls as unverified.
