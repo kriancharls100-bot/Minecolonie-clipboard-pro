@@ -75,6 +75,7 @@ jobs:
           p = Path("src/main/java/com/citizensupplyassistant/integration/MineColoniesIntegration.java")
           s = p.read_text()
           s = s.replace("import com.minecolonies.api.colony.requestsystem.requestable.Delivery;" + chr(10), "")
+          s = s.replace("        if (requestable instanceof Delivery) return true;" + chr(10), "")
           start = s.index("    public static Collection<IRequest<?>> allRequests(IColony colony) {")
           end = s.index("    @Nullable" + chr(10) + "    public static IRequest<?> findRequest", start)
           replacement = chr(10).join([
