@@ -66,6 +66,67 @@ jobs:
           p.write_text(s.replace(old_domum, new_domum))
           PY
 
+      - name: Patch MineColonies 1.21.1 API integration
+        working-directory: source/csa
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("src/main/java/com/citizensupplyassistant/integration/MineColoniesIntegration.java")
+          s = p.read_text()
+          s = s.replace(
+              "import com.minecolonies.api.colony.requestsystem.requestable.Delivery;\\n",
+              ""
+          )
+          old = """    public static Collection<IRequest<?>> allRequests(IColony colony) {
+                  IRequestManager m = colony.getRequestManager();
+                  if (m == null) return List.of();
+                  // VERIFY accessor
+                  return new ArrayList<>(m.getRequestIdentitiesDataStore().getIdentities().values());
+              }"""
+          new = """    public static Collection<IRequest<?>> allRequests(IColony colony) {
+                  Map<UUID, IRequest<?>> requests = new LinkedHashMap<>();
+                  for (IBuilding building : colony.getServerBuildingManager().getBuildings().values()) {
+                      for (ICitizenData citizen : building.getAllAssignedCitizen()) {
+                          for (IRequest<?> request : building.getOpenRequests(citizen.getId())) {
+                              requests.putIfAbsent(tokenUuid(request.getId()), request);
+                          }
+                      }
+                  }
+                  return new ArrayList<>(requests.values());
+              }
+
+              public static UUID tokenUuid(IToken<?> token) {
+                  Object identifier = token.getIdentifier();
+                  if (identifier instanceof UUID uuid) return uuid;
+                  return UUID.nameUUIDFromBytes(String.valueOf(identifier).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+              }"""
+          if old not in s:
+              raise SystemExit("Could not locate old allRequests implementation")
+          s = s.replace(old, new)
+          s = s.replace("if (r.getId().getIdentifier().equals(id)) return r;",
+                        "if (tokenUuid(r.getId()).equals(id)) return r;")
+          s = s.replace("building = colony.getBuildingManager().getBuilding(pos);",
+                        "building = colony.getServerBuildingManager().getBuilding(pos);")
+          s = s.replace("return new Employee(requester.getId().getIdentifier(), name, profession, workplace, building);",
+                        "return new Employee(tokenUuid(requester.getId()), name, profession, workplace, building);")
+          p.write_text(s)
+
+          p = Path("src/main/java/com/citizensupplyassistant/request/RequestScanner.java")
+          s = p.read_text()
+          s = s.replace("new RequestSnapshot(r.getId().getIdentifier(), emp.id(),",
+                        "new RequestSnapshot(MineColoniesIntegration.tokenUuid(r.getId()), emp.id(),")
+          p.write_text(s)
+
+          p = Path("src/main/java/com/citizensupplyassistant/request/RequestClassifier.java")
+          s = p.read_text()
+          old = "                || s.has(DataComponents.EQUIPPABLE) ;"
+          if old not in s:
+              raise SystemExit("Could not locate unsupported EQUIPPABLE component check")
+          s = s.replace(old, ";")
+          p.write_text(s)
+          PY
+
       - name: Compile and package mod
         working-directory: source/csa
         run: gradle build --no-daemon --stacktrace
