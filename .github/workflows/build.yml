@@ -1,0 +1,54 @@
+name: Build MineColonies Clipboard Pro
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - CitizenSupplyAssistant-source.zip
+      - .github/workflows/build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Extract source archive
+        run: unzip -q CitizenSupplyAssistant-source.zip -d source
+
+      - name: Compile and package mod
+        working-directory: source/csa
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizensupplyassistant-jar
+          path: source/csa/build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Upload build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics
+          path: |
+            source/csa/build/reports/
+            source/csa/build/tmp/compileJava/
+          if-no-files-found: ignore
