@@ -98,7 +98,7 @@ jobs:
             return UUID.nameUUIDFromBytes(String.valueOf(identifier).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
-"""
+          """
           s = s[:start] + replacement + s[end:]
           s = s.replace("if (r.getId().getIdentifier().equals(id)) return r;",
                         "if (tokenUuid(r.getId()).equals(id)) return r;")
