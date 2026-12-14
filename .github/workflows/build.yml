@@ -32,6 +32,34 @@ jobs:
       - name: Extract source archive
         run: unzip -q CitizenSupplyAssistant-source.zip -d source
 
+      - name: Fix MineColonies dependency coordinates and Maven endpoint
+        working-directory: source/csa
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("gradle.properties")
+          s = p.read_text()
+          replacements = {
+              "minecolonies_version=1.1.1000-1.21.1": "minecolonies_version=1.1.1445-1.21.1-snapshot",
+              "blockui_version=1.0.200-1.21.1": "blockui_version=1.0.199-1.21.1-snapshot",
+              "structurize_version=1.0.800-1.21.1": "structurize_version=1.0.837-1.21.1-snapshot",
+              "domumornamentum_version=1.0.200-1.21.1": "domumornamentum_version=1.0.223-snapshot",
+          }
+          for old, new in replacements.items():
+              if old not in s:
+                  raise SystemExit(f"Expected dependency setting not found: {old}")
+              s = s.replace(old, new)
+          p.write_text(s)
+          p = Path("build.gradle")
+          s = p.read_text()
+          old_repo = "maven { url = 'https://ldtteam.jfrog.io/ldtteam/modding/' }"
+          new_repo = """maven { url = 'https://ldtteam.jfrog.io/artifactory/modding/' }
+              maven { url = 'https://ldtteam.jfrog.io/ldtteam/modding/' }"""
+          if old_repo not in s:
+              raise SystemExit("Expected LDTTeam Maven repository declaration not found")
+          p.write_text(s.replace(old_repo, new_repo))
+          PY
+
       - name: Compile and package mod
         working-directory: source/csa
         run: gradle build --no-daemon --stacktrace
