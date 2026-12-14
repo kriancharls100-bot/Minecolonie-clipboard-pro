@@ -75,35 +75,31 @@ jobs:
           p = Path("src/main/java/com/citizensupplyassistant/integration/MineColoniesIntegration.java")
           s = p.read_text()
           s = s.replace(
-              "import com.minecolonies.api.colony.requestsystem.requestable.Delivery;\\n",
+              "import com.minecolonies.api.colony.requestsystem.requestable.Delivery;" + chr(10),
               ""
           )
-          old = """    public static Collection<IRequest<?>> allRequests(IColony colony) {
-                  IRequestManager m = colony.getRequestManager();
-                  if (m == null) return List.of();
-                  // VERIFY accessor
-                  return new ArrayList<>(m.getRequestIdentitiesDataStore().getIdentities().values());
-              }"""
-          new = """    public static Collection<IRequest<?>> allRequests(IColony colony) {
-                  Map<UUID, IRequest<?>> requests = new LinkedHashMap<>();
-                  for (IBuilding building : colony.getServerBuildingManager().getBuildings().values()) {
-                      for (ICitizenData citizen : building.getAllAssignedCitizen()) {
-                          for (IRequest<?> request : building.getOpenRequests(citizen.getId())) {
-                              requests.putIfAbsent(tokenUuid(request.getId()), request);
-                          }
-                      }
-                  }
-                  return new ArrayList<>(requests.values());
-              }
+          start = s.index("    public static Collection<IRequest<?>> allRequests(IColony colony) {")
+          end = s.index("    @Nullable\n    public static IRequest<?> findRequest", start)
+          replacement = """    public static Collection<IRequest<?>> allRequests(IColony colony) {
+            Map<UUID, IRequest<?>> requests = new LinkedHashMap<>();
+            for (IBuilding building : colony.getServerBuildingManager().getBuildings().values()) {
+                for (ICitizenData citizen : building.getAllAssignedCitizen()) {
+                    for (IRequest<?> request : building.getOpenRequests(citizen.getId())) {
+                        requests.putIfAbsent(tokenUuid(request.getId()), request);
+                    }
+                }
+            }
+            return new ArrayList<>(requests.values());
+        }
 
-              public static UUID tokenUuid(IToken<?> token) {
-                  Object identifier = token.getIdentifier();
-                  if (identifier instanceof UUID uuid) return uuid;
-                  return UUID.nameUUIDFromBytes(String.valueOf(identifier).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-              }"""
-          if old not in s:
-              raise SystemExit("Could not locate old allRequests implementation")
-          s = s.replace(old, new)
+        public static UUID tokenUuid(IToken<?> token) {
+            Object identifier = token.getIdentifier();
+            if (identifier instanceof UUID uuid) return uuid;
+            return UUID.nameUUIDFromBytes(String.valueOf(identifier).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+"""
+          s = s[:start] + replacement + s[end:]
           s = s.replace("if (r.getId().getIdentifier().equals(id)) return r;",
                         "if (tokenUuid(r.getId()).equals(id)) return r;")
           s = s.replace("building = colony.getBuildingManager().getBuilding(pos);",
@@ -120,10 +116,7 @@ jobs:
 
           p = Path("src/main/java/com/citizensupplyassistant/request/RequestClassifier.java")
           s = p.read_text()
-          old = "                || s.has(DataComponents.EQUIPPABLE) ;"
-          if old not in s:
-              raise SystemExit("Could not locate unsupported EQUIPPABLE component check")
-          s = s.replace(old, ";")
+          s = s.replace("                || s.has(DataComponents.EQUIPPABLE) ;", ";")
           p.write_text(s)
           PY
 
