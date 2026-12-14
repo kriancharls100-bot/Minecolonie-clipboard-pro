@@ -54,10 +54,16 @@ jobs:
           s = p.read_text()
           old_repo = "maven { url = 'https://ldtteam.jfrog.io/ldtteam/modding/' }"
           new_repo = """maven { url = 'https://ldtteam.jfrog.io/artifactory/modding/' }
-              maven { url = 'https://ldtteam.jfrog.io/ldtteam/modding/' }"""
+              maven { url = 'https://ldtteam.jfrog.io/ldtteam/modding/' }
+              maven { url = 'https://www.cursemaven.com' }"""
           if old_repo not in s:
               raise SystemExit("Expected LDTTeam Maven repository declaration not found")
-          p.write_text(s.replace(old_repo, new_repo))
+          s = s.replace(old_repo, new_repo)
+          old_domum = 'implementation "com.ldtteam:domum_ornamentum:${domumornamentum_version}"'
+          new_domum = 'implementation "curse.maven:domum-ornamentum-527361:7231908"'
+          if old_domum not in s:
+              raise SystemExit("Expected Domum Ornamentum dependency declaration not found")
+          p.write_text(s.replace(old_domum, new_domum))
           PY
 
       - name: Compile and package mod
